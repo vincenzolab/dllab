@@ -1,0 +1,65 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+from tensorflow.keras.applications import VGG16
+from tensorflow.keras.applications.vgg16 import preprocess_input
+
+(x_train, y_train), (x_test, y_test) = keras.datasets.cifar10.load_data()
+
+x_test_raw = x_test.copy()
+x_train = preprocess_input(x_train.astype("float32"))
+x_test = preprocess_input(x_test.astype("float32"))
+y_train = y_train.flatten()
+y_test = y_test.flatten()
+
+base_model = VGG16(
+    weights="imagenet",
+    include_top=False,
+    input_shape=(32, 32, 3)
+)
+
+base_model.trainable = False
+
+model = keras.Sequential([
+    base_model,
+    layers.Flatten(),
+    layers.Dense(256, activation="relu"),
+    layers.Dropout(0.3),
+    layers.Dense(10, activation="softmax")
+])
+
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"]
+)
+
+history = model.fit(
+    x_train, y_train,
+    epochs=5, batch_size=64,
+    validation_split=0.1
+)
+
+loss, accuracy = model.evaluate(x_test, y_test)
+print("Accuracy:", accuracy)
+
+classes = [
+    "Airplane", "Automobile", "Bird", "Cat",
+    "Deer", "Dog", "Frog", "Horse", "Ship", "Truck"
+]
+
+n = 5
+prediction = model.predict(x_test[n:n+1])
+print("Predicted:", classes[np.argmax(prediction)])
+print("Actual:", classes[y_test[n]])
+plt.imshow(x_test_raw[n])
+plt.show()
+
+plt.plot(history.history["loss"])
+plt.title("Training Loss")
+plt.show()
+
+plt.plot(history.history["accuracy"])
+plt.title("Training Accuracy")
+plt.show()
