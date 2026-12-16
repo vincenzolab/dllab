@@ -1,0 +1,65 @@
+# 1. Import libraries
+import numpy as np
+import matplotlib.pyplot as plt
+from tensorflow import keras
+from tensorflow.keras import layers
+
+# 2. Load dataset
+(x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
+
+# 3. Preprocess dataset
+x_train = x_train.reshape(-1, 784) / 255.0
+x_test = x_test.reshape(-1, 784) / 255.0
+
+# Select digit 0 as normal data
+x_train = x_train[y_train == 0]
+
+# 4. Define model
+model = keras.Sequential([
+    layers.Input(shape=(784,)),
+    layers.Dense(128, activation='relu'),
+    layers.Dense(32, activation='relu'),
+    layers.Dense(128, activation='relu'),       
+    layers.Dense(784, activation='sigmoid')
+])
+
+# 5. Compile model
+model.compile(optimizer='adam',
+              loss='mse',
+              metrics=['mae'])
+
+# 6. Train model
+h = model.fit(x_train, x_train, epochs=5,
+              validation_split=0.1)
+
+# 7. Calculate threshold
+pred = model.predict(x_train)
+error = np.mean((x_train - pred)**2, axis=1)
+threshold = np.mean(error) + 3 * np.std(error)
+
+# 8. Predict and display
+n = 5
+pred = model.predict(x_test[n:n+1])
+error = np.mean((x_test[n] - pred[0])**2)
+
+print("Actual:", y_test[n])
+print("Error:", error)
+
+if error > threshold:
+    print("Anomaly")
+else:
+    print("Normal")
+
+plt.imshow(x_test[n].reshape(28, 28), cmap='gray')
+plt.show()
+
+# 9. Plot graphs
+plt.plot(h.history['loss'])
+plt.plot(h.history['val_loss'])
+plt.title('Loss')
+plt.show()
+
+plt.plot(h.history['mae'])
+plt.plot(h.history['val_mae'])
+plt.title('MAE')
+plt.show()
